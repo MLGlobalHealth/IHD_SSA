@@ -16,7 +16,6 @@ library(MetBrewer)
 # -------------------------------
 # Data: Ischemic heart disease burden
 # -------------------------------
-
 iso3_subsaharan <- c(
   "BFA", "CAF", "STP", "COD", "ETH", "NGA", "SOM", "GAB", "MRT", "SWZ", "LSO",
   "AGO", "BEN", "BWA", "BDI", "CPV", "CMR", "TCD", "CIV", "DJI", "GNQ", "GHA", "GIN", "GNB",
@@ -26,7 +25,6 @@ iso3_subsaharan <- c(
 iso3_colors <- setNames(viridis(length(iso3_subsaharan), option = "D"), iso3_subsaharan)
 
 # Burden data
-setwd("~/Desktop/cardiovascular_capacity/analysis/data/Burden_of_disease_2023/")
 burden_2023 <- read.csv("Burden_2023.csv", stringsAsFactors = FALSE)
 
 iso3_lookup <- tibble::tibble(
@@ -69,7 +67,6 @@ burden_ischaemic_2023 <- burden_2023 %>%
 # -------------------------------
 # Environmental variables
 # -------------------------------
-setwd("~/Desktop/cardiovascular_capacity/analysis/data/World_Bank_extracted_data/")
 
 df_temp_ssa_2024   <- readRDS("df_temp_ssa_2024.rds")
 df_tasmax_ssa_2024 <- readRDS("df_tasmax_ssa_2024.rds")
@@ -90,7 +87,6 @@ env_data <- df_temp_ssa_2024 %>%
 # -------------------------------
 # Risk factors
 # -------------------------------
-setwd("~/Desktop/cardiovascular_capacity/analysis/data/GHO_databank/")
 
 load_factor_age <- function(file, label) {
   read_excel(file, skip = 2) %>%
@@ -159,7 +155,10 @@ risk_factors <- bind_rows(
   load_factor("Alcohol, total per capita (15+) consumption (in litres of pure alcohol) (SDG Indicator 3.5.2).xlsx", "Alcohol per Capita (litres)")
 )
 
-setwd("~/Desktop/cardiovascular_capacity/analysis/data/World_Bank_extracted_data/")
+# -------------------------------
+# HIV Data
+# -------------------------------
+
 HIV_data_ssa_2022   <- readRDS("HIV_data_ssa_2022.rds")
 
 HIV_data_ssa_2022_risk <- HIV_data_ssa_2022 %>%
@@ -170,6 +169,22 @@ HIV_data_ssa_2022_risk <- HIV_data_ssa_2022 %>%
   ) %>%
   select(iso3, value, risk_label, year)
 risk_factors <- bind_rows(risk_factors, HIV_data_ssa_2022_risk)
+
+
+# -------------------------------
+# Tobacco Data
+# -------------------------------
+tobacco_data <- read.csv("tobacco_data_WHO.csv", stringsAsFactors = FALSE)
+tobacco_data <- tobacco_data%>%
+  filter(SpatialDimValueCode %in% iso3_subsaharan) %>%
+  filter(Dim1ValueCode == "SEX_BTSX",
+         IndicatorCode == "M_Est_tob_curr_std") %>%
+    mutate(
+      iso3 = SpatialDimValueCode,
+    value = FactValueNumeric,
+    risk_label = "Current Tobacco Use (%)") %>%
+  select(iso3, value, risk_label)
+risk_factors <- bind_rows(risk_factors, tobacco_data)
 
 
 # -------------------------------
@@ -217,6 +232,7 @@ all_combinations <- expand.grid(
     "Obesity (%)",
     "Diabetes Prevalence (%)",
     "Hypertension Prevalence (%)",
+    "Current Tobacco Use (%)",
     "Mean non-HDL Cholesterol (mmol/L)",
     "Alcohol per Capita (litres)",
     "HIV Prevalence (%)"
@@ -249,6 +265,7 @@ risk_factors_long_full <- all_combinations %>%
       "Obesity (%)",
       "Diabetes Prevalence (%)",
       "Hypertension Prevalence (%)",
+      "Current Tobacco Use (%)",
       "Mean non-HDL Cholesterol (mmol/L)",
       "Alcohol per Capita (litres)",
       "HIV Prevalence (%)"
